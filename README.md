@@ -59,11 +59,9 @@ curl -H "Authorization: Bearer MT_STATS_2025" \
 
 Abrí en el browser: http://72.60.245.72
 
-La configuracion ya viene precargada:
-- URL Dolibarr:   http://fidinmo.com.ar/fidinmo/htdocs
-- API Key:        a6f2c89411a281d03fb5f105ec81707f
-- URL Puente:     http://72.60.245.72/api/pecas_bridge.php
-- Token:          MT_STATS_2025
+La conexion al ERP (Legajo MT) se configura en el servidor, en `api/config_private.php`
+(gitignoreado). Plantilla: `api/config_private.example.php`.
+La URL y el token del puente PECAS vienen precargados en la app.
 
 Si algo no conecta, usa el boton Configuracion -> Probar conexiones.
 
@@ -71,7 +69,7 @@ Si algo no conecta, usa el boton Configuracion -> Probar conexiones.
 
 | Sistema    | Conexion                              | Estado        |
 |------------|---------------------------------------|---------------|
-| Dolibarr   | API REST fidinmo.com.ar               | Directo       |
+| ERP (Legajo MT) | API Hub `/estadisticas/trazabilidad-mt` via `api/dolibarr_mysql.php` | Servidor (cache 30 min) |
 | PECAS      | PHP -> FreeTDS -> pecas-prod:1433     | Via puente    |
 | Pagos      | Upload Excel manual                   | Manual        |
 | Reclamos   | localStorage navegador                | Persistente   |
@@ -92,5 +90,5 @@ sudo tail -f /var/log/caddy/stat-adm-mt.log
 sudo tail -f /var/log/php8.1-fpm.log
 
 # Test conexion PECAS desde el servidor
-tsql -H pecas-prod.spazios.com.ar -p 1433 -U Sa -P Pecas123 -D PecasSpazios
+tsql -H pecas-prod.spazios.com.ar -p 1433 -U <usuario> -P <clave> -D PecasSpazios
 ```

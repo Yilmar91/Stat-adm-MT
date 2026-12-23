@@ -185,11 +185,11 @@ textarea{resize:vertical;min-height:72px;}
   <!-- LEGAJO -->
   <div class="section" id="sec-legajo">
     <div class="sec-title">Legajo Cliente MT</div>
-    <div class="sec-sub">Trazabilidad documental — fuente: Dolibarr CRM (fidinmo.com.ar)</div>
+    <div class="sec-sub">Trazabilidad documental — fuente: ERP Terravinci (API Hub)</div>
     <div id="legajoAlert"></div>
     <div class="kpi-grid">
       <div class="kpi-card"><div class="kpi-label">Legajos completos</div><div class="kpi-value c-green" id="l-pct">—</div><div class="kpi-bar"><div class="kpi-fill bg-green" id="l-bar" style="width:0"></div></div><div class="kpi-sub" id="l-sub">Cargando...</div></div>
-      <div class="kpi-card"><div class="kpi-label">Total clientes</div><div class="kpi-value" id="l-total">—</div><div class="kpi-sub">en Dolibarr</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total clientes</div><div class="kpi-value" id="l-total">—</div><div class="kpi-sub">en el ERP</div></div>
       <div class="kpi-card"><div class="kpi-label">Incompletos</div><div class="kpi-value c-red" id="l-inc">—</div><div class="kpi-sub">requieren acción</div></div>
     </div>
     <div class="card">
@@ -216,7 +216,7 @@ textarea{resize:vertical;min-height:72px;}
             <th>Identificación contrato</th>
             <th>Estado legajo</th>
           </tr></thead>
-          <tbody id="legajoBody"><tr class="empty-row"><td colspan="7"><span class="spinner"></span> Conectando a Dolibarr...</td></tr></tbody>
+          <tbody id="legajoBody"><tr class="empty-row"><td colspan="7"><span class="spinner"></span> Conectando al ERP...</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -405,18 +405,9 @@ textarea{resize:vertical;min-height:72px;}
     <div class="alert alert-warn" style="margin-bottom:16px">⚠ Las credenciales se almacenan en el navegador (localStorage). No compartir en equipos públicos.</div>
 
     <div style="font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px;padding-bottom:8px;border-bottom:0.5px solid var(--border);">
-      <span class="dot" id="dot-dol"></span>Dolibarr CRM
+      <span class="dot" id="dot-dol"></span>ERP Terravinci (API Hub)
     </div>
-    <div class="form-group">
-      <label>URL base</label>
-      <input type="text" id="cfg-dol-url" placeholder="http://fidinmo.com.ar/fidinmo/htdocs">
-      <div class="field-note">Sin barra al final</div>
-    </div>
-    <div class="form-group">
-      <label>API Key</label>
-      <input type="password" id="cfg-dol-key" placeholder="a6f2c89411a281d03fb5f105ec81707f">
-      <div class="field-note">Usuario → Generar API Key en Dolibarr</div>
-    </div>
+    <div class="field-note" style="margin-bottom:8px">Conexión configurada en el servidor (api/config_private.php). No requiere datos acá.</div>
 
     <div style="font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin:16px 0 12px;padding-bottom:8px;border-bottom:0.5px solid var(--border);">
       <span class="dot" id="dot-pecas"></span>PECAS (puente PHP en 72.60.245.72)
@@ -444,8 +435,6 @@ textarea{resize:vertical;min-height:72px;}
 <script>
 // ─── DEFAULTS ────────────────────────────────────────────────────────────────
 const DEFAULTS = {
-  dolUrl:     'https://www.fidinmo.com.ar/fidinmo/htdocs',
-  dolKey:     'a6f2c89411a281d03fb5f105ec81707f',
   pecasUrl:   'https://estadisticas.grupoterravinci.cloud/api/pecas_bridge.php',
   pecasToken: 'MT_STATS_2025',
 };
@@ -464,8 +453,6 @@ function loadConfig() {
 }
 function openConfig() {
   loadConfig();
-  document.getElementById('cfg-dol-url').value    = cfg.dolUrl;
-  document.getElementById('cfg-dol-key').value    = cfg.dolKey;
   document.getElementById('cfg-pecas-url').value  = cfg.pecasUrl  || 'http://72.60.245.72/api/pecas_bridge.php';
   document.getElementById('cfg-pecas-token').value= cfg.pecasToken;
   document.getElementById('testResult').innerHTML = '';
@@ -475,8 +462,6 @@ function openConfig() {
 function closeConfig() { document.getElementById('configModal').style.display = 'none'; }
 function saveConfig() {
   cfg = {
-    dolUrl:     document.getElementById('cfg-dol-url').value.trim().replace(/\/+$/,''),
-    dolKey:     document.getElementById('cfg-dol-key').value.trim(),
     pecasUrl:   document.getElementById('cfg-pecas-url').value.trim(),
     pecasToken: document.getElementById('cfg-pecas-token').value.trim(),
   };
@@ -488,12 +473,12 @@ async function testConnections() {
   const el = document.getElementById('testResult');
   el.innerHTML = '<span class="spinner"></span> Probando...';
   const results = [];
-  // Test Dolibarr (MySQL directo)
+  // Test ERP (API Hub vía api/dolibarr_mysql.php)
   try {
-    const r = await fetch('/api/dolibarr_mysql.php?path=status', {signal: AbortSignal.timeout(8000)});
+    const r = await fetch('/api/dolibarr_mysql.php?path=status', {signal: AbortSignal.timeout(60000)});
     const j = await r.json();
-    results.push(j.ok ? `✅ Dolibarr MySQL: OK (${j.clientes} clientes)` : `⚠ Dolibarr MySQL: ${j.error}`);
-  } catch(e) { results.push('❌ Dolibarr MySQL: ' + e.message); }
+    results.push(j.ok ? `✅ ERP: OK (${j.clientes} clientes)` : `⚠ ERP: ${j.error}`);
+  } catch(e) { results.push('❌ ERP: ' + e.message); }
   // Test PECAS directo
   try {
     
@@ -535,19 +520,19 @@ function stBadge(v) {
 function setAlert(id, type, msg) { document.getElementById(id).innerHTML=`<div class="alert alert-${type}">${msg}</div>`; }
 function clrAlert(id) { document.getElementById(id).innerHTML=''; }
 
-// ─── DOLIBARR ────────────────────────────────────────────────────────────────
+// ─── LEGAJO (ERP) ────────────────────────────────────────────────────────────────
 let legajoData = [];
 
 async function loadLegajo() {
-  document.getElementById('legajoBody').innerHTML = '<tr class="empty-row"><td colspan="7"><span class="spinner"></span> Conectando a Dolibarr...</td></tr>';
+  document.getElementById('legajoBody').innerHTML = '<tr class="empty-row"><td colspan="7"><span class="spinner"></span> Conectando al ERP...</td></tr>';
   clrAlert('legajoAlert');
   try {
-    // Dolibarr REST: thirdparties con extrafields incluidos
+    // API Hub (trazabilidad-mt) vía PHP del servidor, con el formato thirdparties de siempre
     const url = dolApiUrl(cfg.dolUrl, cfg.dolKey, 'thirdparties', {});
-    const res = await fetch(url, {signal: AbortSignal.timeout(15000)});
-    if (!res.ok) throw new Error(`HTTP ${res.status} — verificá la URL y la API Key`);
+    const res = await fetch(url, {signal: AbortSignal.timeout(60000)});
+    if (!res.ok) { let m = ''; try { m = (await res.json()).error || ''; } catch(_) {} throw new Error(`HTTP ${res.status}${m ? ' — ' + m : ''}`); }
     const raw = await res.json();
-    if (!Array.isArray(raw)) throw new Error('Respuesta inesperada de Dolibarr');
+    if (!Array.isArray(raw)) throw new Error('Respuesta inesperada del ERP');
     legajoData = raw.map(s => ({
       nom: s.name || s.nom || '—',
       clasificacion_trazabilidad:    s.array_options?.options_clasificacion_trazabilidad    ?? 0,
@@ -556,10 +541,10 @@ async function loadLegajo() {
       reserva_boleto_fechasclave:    s.array_options?.options_reserva_boleto_fechasclave    ?? 0,
       identificacion_contrato:       s.array_options?.options_identificacion_contrato       ?? 0,
     }));
-    setAlert('legajoAlert','ok',`✅ ${legajoData.length} clientes cargados desde Dolibarr — ${new Date().toLocaleString('es-AR')}`);
+    setAlert('legajoAlert','ok',`✅ ${legajoData.length} clientes cargados desde el ERP — ${new Date().toLocaleString('es-AR')}`);
     document.getElementById('dot-dol') && (document.getElementById('dot-dol').className='dot dot-green');
   } catch(err) {
-    setAlert('legajoAlert','warn',`⚠ No se pudo conectar a Dolibarr: <strong>${err.message}</strong>. Mostrando datos de ejemplo.`);
+    setAlert('legajoAlert','warn',`⚠ No se pudo conectar al ERP: <strong>${err.message}</strong>. Mostrando datos de ejemplo.`);
     legajoData = sampleLegajo();
   }
   renderLegajo();
