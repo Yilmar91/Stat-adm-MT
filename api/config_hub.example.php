@@ -1,14 +1,10 @@
 <?php
 /**
- * Plantilla. Copiar a api/config_private.php (gitignoreado) y completar en el servidor:
- *   /opt/STAT - ADM MT/api/config_private.php
- * NUNCA commitear config_private.php.
+ * Plantilla. Copiar a api/config_hub.php (gitignoreado) y completar en el servidor:
+ *   /opt/STAT - ADM MT/api/config_hub.php
+ * Va aparte de config_private.php porque el deploy (GitHub Actions) reescribe ese archivo.
+ * NUNCA commitear config_hub.php.
  */
-
-// ── SharePoint / Graph (api/sharepoint_excel.php) ──
-define('SP_TENANT_ID',     '');
-define('SP_CLIENT_ID',     '');
-define('SP_CLIENT_SECRET', '');
 
 // ── Legajo MT (api/dolibarr_mysql.php) ──
 // 'api' = API de Estadísticas del Hub Terravinci | 'mysql' = Dolibarr viejo (respaldo)

@@ -2,12 +2,12 @@
 /**
  * Legajo de Clientes MT — trazabilidad documental.
  *
- * Origen de datos (DATA_SOURCE en config_private.php):
+ * Origen de datos (DATA_SOURCE en config_hub.php):
  *   - 'api'   (default): API de Estadísticas del Hub Terravinci, endpoint trazabilidad-mt.
  *   - 'mysql' (respaldo): MySQL del Dolibarr viejo, misma consulta de siempre.
  *
  * El nombre del archivo y el formato de salida se mantienen para no tocar el frontend.
- * Credenciales: SOLO en api/config_private.php (gitignoreado), nunca en este archivo.
+ * Credenciales: SOLO en api/config_hub.php (gitignoreado), nunca en este archivo.
  *
  * Rutas: ?path=thirdparties  |  ?path=status
  */
@@ -15,8 +15,10 @@ header('Content-Type: application/json; charset=utf-8');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(200); exit(); }
 
-$cfgFile = __DIR__ . '/config_private.php';
-if (is_file($cfgFile)) { require $cfgFile; }
+// config_private.php lo reescribe el deploy (solo SP_*); la conexión al ERP va en config_hub.php.
+foreach (['config_private.php', 'config_hub.php'] as $f) {
+    if (is_file(__DIR__ . '/' . $f)) { require_once __DIR__ . '/' . $f; }
+}
 
 $path   = trim(isset($_GET['path']) ? $_GET['path'] : '', '/');
 $origen = defined('DATA_SOURCE') ? DATA_SOURCE : 'api';
@@ -68,7 +70,7 @@ function http_call($method, $url, $headers, $body = null, $timeout = 600) {
 /** Token client_credentials (dura 24 h): se reutiliza hasta 5 min antes de vencer. */
 function hub_token($forzar = false) {
     if (!defined('HUB_API_URL') || !defined('HUB_API_CLIENT_SECRET')) {
-        throw new Exception('Falta HUB_API_URL / HUB_API_CLIENT_SECRET en api/config_private.php');
+        throw new Exception('Falta HUB_API_URL / HUB_API_CLIENT_SECRET en api/config_hub.php');
     }
     if (!$forzar) {
         $t = cache_read('token', null);
@@ -122,7 +124,7 @@ function filas_api() {
 
 function filas_mysql($soloContar = false) {
     foreach (['DOLI_DB_HOST', 'DOLI_DB_NAME', 'DOLI_DB_USER', 'DOLI_DB_PASS'] as $c) {
-        if (!defined($c)) throw new Exception("Falta $c en api/config_private.php");
+        if (!defined($c)) throw new Exception("Falta $c en api/config_hub.php");
     }
     $pdo = new PDO('mysql:host=' . DOLI_DB_HOST . ';dbname=' . DOLI_DB_NAME . ';charset=utf8mb4',
         DOLI_DB_USER, DOLI_DB_PASS, [

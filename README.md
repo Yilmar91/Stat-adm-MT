@@ -59,8 +59,8 @@ curl -H "Authorization: Bearer MT_STATS_2025" \
 
 Abrí en el browser: http://72.60.245.72
 
-La conexion al ERP (Legajo MT) se configura en el servidor, en `api/config_private.php`
-(gitignoreado). Plantilla: `api/config_private.example.php`.
+La conexion al ERP (Legajo MT) se configura en el servidor, en `api/config_hub.php`
+(gitignoreado; el deploy no lo toca). Plantilla: `api/config_hub.example.php`.
 La URL y el token del puente PECAS vienen precargados en la app.
 
 Si algo no conecta, usa el boton Configuracion -> Probar conexiones.
