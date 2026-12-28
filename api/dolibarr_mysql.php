@@ -2,9 +2,8 @@
 /**
  * Legajo de Clientes MT — trazabilidad documental.
  *
- * Origen de datos (DATA_SOURCE en config_hub.php):
- *   - 'api'   (default): API de Estadísticas del Hub Terravinci, endpoint trazabilidad-mt.
- *   - 'mysql' (respaldo): MySQL del Dolibarr viejo, misma consulta de siempre.
+ * Origen de datos: SOLO la API de Estadísticas del Hub Terravinci (ERP erp_prod),
+ * endpoint trazabilidad-mt. El Dolibarr viejo (fidinmo) ya no se consulta.
  *
  * El nombre del archivo y el formato de salida se mantienen para no tocar el frontend.
  * Credenciales: SOLO en api/config_hub.php (gitignoreado), nunca en este archivo.
@@ -21,7 +20,7 @@ foreach (['config_private.php', 'config_hub.php'] as $f) {
 }
 
 $path   = trim(isset($_GET['path']) ? $_GET['path'] : '', '/');
-$origen = defined('DATA_SOURCE') ? DATA_SOURCE : 'api';
+$origen = 'api';
 
 const LEGAJO_CACHE_TTL = 1800; // 30 min: la consulta tarda ~10 s y el frontend espera poco
 
@@ -122,40 +121,12 @@ function filas_api() {
     }
 }
 
-function filas_mysql($soloContar = false) {
-    foreach (['DOLI_DB_HOST', 'DOLI_DB_NAME', 'DOLI_DB_USER', 'DOLI_DB_PASS'] as $c) {
-        if (!defined($c)) throw new Exception("Falta $c en api/config_hub.php");
-    }
-    $pdo = new PDO('mysql:host=' . DOLI_DB_HOST . ';dbname=' . DOLI_DB_NAME . ';charset=utf8mb4',
-        DOLI_DB_USER, DOLI_DB_PASS, [
-            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_TIMEOUT            => 15,
-        ]);
-    return $pdo->query("
-        SELECT DISTINCT
-            s.nom,
-            se.clasificacion_trazabilidad,
-            se.documentacion_complementaria,
-            se.pagos_trazabilidad_financiera,
-            se.reserva_boleto_fechasclave,
-            se.identificacion_contrato
-        FROM llx_societe_extrafields AS se
-        LEFT JOIN llx_metro_reserva     AS mr ON mr.idcliente1 = se.fk_object
-        LEFT JOIN llx_societe           AS s  ON s.rowid = se.fk_object
-        LEFT JOIN llx_categorie_societe AS cs ON cs.fk_soc = s.rowid
-        LEFT JOIN llx_categorie         AS c  ON c.rowid = cs.fk_categorie
-        WHERE c.rowid IN (22, 26)
-        ORDER BY s.nom
-    ")->fetchAll();
-}
-
 try {
     $filas = ($path === 'thirdparties' || $path === 'status')
-        ? ($origen === 'mysql' ? filas_mysql() : filas_api())
+        ? filas_api()
         : null;
 } catch (Exception $e) {
-    fail(503, ($origen === 'mysql' ? 'DB: ' : '') . $e->getMessage());
+    fail(503, $e->getMessage());
 }
 
 if ($path === 'thirdparties') {
