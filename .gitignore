@@ -2,3 +2,7 @@ cache/
 *.log
 .env
 api/config_private.php
+yilmar_ed25519
+*.ppk
+*.pem
+api/config_hub.php
